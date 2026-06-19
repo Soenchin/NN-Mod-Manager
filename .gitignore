@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# Project runtime data (auto-generated)
+mcctl/mcctl_state.json
+mcctl/mcctl_report.md
+
+# WorkBuddy workspace config (personal)
+.workbuddy/
+
+# OS junk
+Thumbs.db
+.DS_Store
