@@ -1,96 +1,109 @@
-# mcctl — Minecraft Server Mod Manager
+[English](READMEen.md) | **中文**
 
-AI-friendly CLI tool for managing Minecraft server mods. Zero dependencies, JSON output.
+# mcctl — Minecraft 服务器 Mod 管理器
+交流群：🐧940358918
+AI 友好的命令行工具，管理 Minecraft 服务器 Mod。零依赖，JSON 输出。支持检测、更新、备份与恢复、崩溃报告阅读。
+**你可以让你的AI终端直接调用，也可以双击.bat直接运行**
+**目前仅支持Modrinth自动管理更新。非Modrinth的MOD可以使用注册mod的方式参与备份与恢复**
 
-## Quick Start
+## 快速开始
 
 ```bash
-# No install needed. Just cd into the project.
+# 无需安装，cd 进项目目录就能用
 cd X:\CC\projects\MCMS
 
-# Scan a server directory
+# 扫描服务器目录
 python -m mcctl.cli scan "X:\SERVER\MOD管理\617版4.0服务端Mods"
 
-# Or double-click mcctl.bat for an interactive menu
+# 或者双击 mcctl.bat 进入交互菜单
 ```
 
-**Requirements:** Python 3.9+ (stdlib only — no pip install needed).
+**前置要求：** Python 3.9+（只用标准库，不需要 pip install）。
 
-## Commands
+## 命令一览
 
-### Scan & Inspect
+### 扫描与查看
 
 ```bash
-# Scan: detect loader, MC version, mod count
-mcctl scan <server_dir>
+# scan：检测加载器、MC 版本、Mod 数量
+mcctl scan <服务器目录>
 ```
 
 ```bash
-# List: show all mods with parsed name & version
-mcctl mod list <server_dir>
+# list：列出所有 Mod，智能解析文件名提取名称和版本
+mcctl mod list <服务器目录>
 ```
 
-### Check Updates
+### 检查更新
 
 ```bash
-# Check all mods against Modrinth API
-mcctl mod check-update <server_dir>
+# check-update：对 Modrinth API 检查所有 Mod 更新
+mcctl mod check-update <服务器目录>
 ```
 
-Output JSON with `outdated: true/false/null` per mod. `null` means couldn't verify (offline mod, CurseForge exclusive, or suspicious version match).
+每个 Mod 输出 `outdated` 字段：`true`（过时）/ `false`（最新）/ `null`（无法验证，如 CurseForge 独占、版本号可疑等）。
 
-### Package Management
+### 包管理
 
 ```bash
-# Install: search Modrinth -> download -> backup old -> write state
-mcctl mod install <server_dir> <mod_name>
+# install：搜索 Modrinth → 下载 → 备份旧版 → 替换 → 写状态
+mcctl mod install <服务器目录> <Mod名>
 
-# Update single mod
-mcctl mod update <server_dir> <mod_name>
+# update：更新单个 Mod
+mcctl mod update <服务器目录> <Mod名>
 
-# Update ALL mods (skips regmod & suspicious matches)
-mcctl mod update <server_dir>
+# update：更新全部 Mod（跳过 regmod 和可疑匹配）
+mcctl mod update <服务器目录>
 
-# Remove: fuzzy match -> backup -> delete -> update state
-mcctl mod remove <server_dir> <mod_name>
+# remove：模糊匹配 → 备份 → 删除 → 更新状态
+mcctl mod remove <服务器目录> <Mod名>
 
-# Rollback: restore previous version from backup
-mcctl mod rollback <server_dir> <mod_name> [version]
+# rollback：从备份恢复之前的版本
+mcctl mod rollback <服务器目录> <Mod名> [版本号]
 
-# List backups
-mcctl mod backups <server_dir> [mod_name]
+# backups：列出备份
+mcctl mod backups <服务器目录> [Mod名]
 ```
 
-### Register Local Mods
+### 登记本地 Mod
 
-For mods not on Modrinth (custom mods, CurseForge exclusives):
+对于没上 Modrinth 的 Mod（自制 Mod、CurseForge 独占等）：
 
 ```bash
-# Register a single mod by fuzzy name
-mcctl mod register <server_dir> <mod_name>
+# 登记单个 Mod（模糊匹配文件名）
+mcctl mod register <服务器目录> <Mod名>
 
-# Register ALL unregistered jars at once
-mcctl mod register <server_dir>
+# 一次性登记目录里所有未登记的 jar
+mcctl mod register <服务器目录>
 ```
 
-Registered mods go into `mcctl_state.json[regmod]`. update_all skips them automatically (no point searching Modrinth for custom mods). remove / rollback / backups still work for all registered mods.
+登记后的 Mod 进入 `mcctl_state.json` 的 `regmod` 分区。`update_all` 会自动跳过它们（自制 Mod 查 Modrinth 没意义）。但 `remove` / `rollback` / `backups` 对 regmod 同样有效。
 
-### Crash Analysis
+### 导出更新报告
 
 ```bash
-# List all crash reports
-mcctl crash list <server_dir>
-
-# Analyze latest crash (shows error type, stack trace, suspected mods)
-mcctl crash analyze <server_dir>
-
-# Analyze specific crash report
-mcctl crash analyze <server_dir> crash-2025-03-15_14.32.11-server.txt
+# report：检查所有 Mod 更新，输出 Markdown 报告并保存
+mcctl mod report <服务器目录>
 ```
 
-## State & Backup
+报告自动保存为 `<服务器目录所在文件夹>/mcctl_report.md`。四类分表：过时 / 可疑 / 未找到 / 最新。
 
-Every write operation (install, update, remove, rollback) auto-creates backups:
+### 崩溃分析
+
+```bash
+# crash list：列出所有崩溃报告
+mcctl crash list <服务器目录>
+
+# crash analyze：分析最新崩溃（错误类型、堆栈、可疑 Mod）
+mcctl crash analyze <服务器目录>
+
+# 分析指定崩溃报告
+mcctl crash analyze <服务器目录> crash-2025-03-15_14.32.11-server.txt
+```
+
+## 状态与备份
+
+所有写操作（install / update / remove / rollback）自动备份：
 
 ```
 mods/
@@ -101,10 +114,10 @@ mods/
     lithium/
       0.11.3_lithium-fabric-mc1.20.1-0.11.3.jar
   fabric-api-0.92.9+1.20.1.jar
-  mcctl_state.json   <- tracks what's installed/registered
+  mcctl_state.json   ← 记录已安装/已登记 Mod
 ```
 
-`mcctl_state.json` structure:
+`mcctl_state.json` 结构：
 
 ```json
 {
@@ -129,46 +142,65 @@ mods/
 }
 ```
 
-- `installed` — mods installed via `mcctl mod install` (from Modrinth)
-- `regmod` — mods registered via `mcctl mod register` (local/custom mods)
+- `installed` — 通过 `mcctl mod install` 安装的 Mod（来自 Modrinth）
+- `regmod` — 通过 `mcctl mod register` 登记的 Mod（本地/自制）
 
-## Agent Usage
+## Agent 调用方式
 
-All commands output clean JSON to stdout. Progress/log messages go to stderr.
+所有命令输出干净的 JSON 到 stdout，进度和日志走 stderr。AI Agent 可以直接调：
 
 ```bash
-# AI Agent can directly call:
+# Agent 直调示例
 python -m mcctl.cli scan "X:\path\to\server" | python -c "import sys,json; ..."
 
-# Or use the bat menu for human interaction
+# 人类用 bat 交互菜单
 mcctl.bat
 ```
 
-No MCP required — standard CLI with JSON output is already Agent-friendly.
+无需 MCP——标准 CLI + JSON 输出已经对 Agent 友好。
 
-## Design Principles
+## 设计原则
 
-- **CLI First** — Every feature works via command line before any other interface.
-- **JSON First** — All output is machine-parseable JSON.
-- **Safety First** — Read before write, backup before modify, never delete without backup.
-- **Zero Dependencies** — Pure Python stdlib. No pip, no venv, no config needed.
-- **Agent Friendly** — Designed for AI agents and humans alike.
-- **Mod Loader Agnostic** — Works with Fabric, Forge, NeoForge, Quilt.
+- **CLI 优先** — 所有功能必须先通过命令行可用
+- **JSON 优先** — 所有输出都是机器可解析的 JSON
+- **安全优先** — 读后写，改前备份，删前备份
+- **零依赖** — 纯 Python 标准库，不需要 pip、虚拟环境、配置文件
+- **Agent 友好** — 同时面向 AI Agent 和人类用户设计
+- **加载器无关** — 支持 Fabric / Forge / NeoForge / Quilt
 
-## Architecture
+## 架构
 
 ```
 mcctl/
-  cli.py        Entry point, argparse routing
-  scanner.py    Server directory scanning
-  utils.py      Mod filename parser
-  modrinth.py   Modrinth API v2 client
-  crash.py      Crash report analyzer
-  packman.py    Package manager (install/update/remove/rollback/register)
+  cli.py        入口，argparse 路由
+  scanner.py    服务器目录扫描
+  utils.py      Mod 文件名解析
+  modrinth.py   Modrinth API v2 客户端
+  crash.py      崩溃报告分析
+  packman.py    包管理引擎（install/update/remove/rollback/register）
 ```
 
-## Known Limitations
+## 已知限制
 
-- CurseForge-exclusive mods can't be found via Modrinth search (use `register` instead)
-- Version comparison may flag suspicious cross-project matches as `outdated: null`
-- Chinese-prefixed filenames (e.g., `[动态环境]`) are handled but may lose the prefix in parsing
+- CurseForge 独占的 Mod 在 Modrinth 搜不到（请用 `register` 登记）
+- 版本比对会自动拦截跨项目误匹配，标记为 `outdated: null`
+- 中文前缀文件名（如 `[动态环境]`）能解析但会丢失前缀部分
+
+## 典型工作流
+
+```bash
+# 1. 先扫一眼
+mcctl scan "X:\SERVER\MOD管理\t\617版4.0服务端Mods"
+
+# 2. 登记所有未上户口的 Mod
+mcctl mod register "X:\SERVER\MOD管理\t\617版4.0服务端Mods"
+
+# 3. 检查更新
+mcctl mod check-update "X:\SERVER\MOD管理\t\617版4.0服务端Mods"
+
+# 4. 导出报告
+mcctl mod report "X:\SERVER\MOD管理\t\617版4.0服务端Mods"
+
+# 5. 更新过时的 Mod
+mcctl mod update "X:\SERVER\MOD管理\t\617版4.0服务端Mods"
+```
